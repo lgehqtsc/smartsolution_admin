@@ -1,0 +1,1 @@
+# smartsolution_pri_admin
