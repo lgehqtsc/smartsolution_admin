@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>운영 대시보드 — 장비 스마트 솔루션 교육</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:#f0f4f8;color:#1e293b;min-height:100vh}
+
+header{background:#0f172a;color:#fff;height:60px;display:flex;align-items:center;justify-content:center;position:sticky;top:0;z-index:100}
+.header-inner{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:1040px;padding:0 16px}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-icon{background:#2563eb;padding:7px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.header-title{font-size:14px;font-weight:700;line-height:1.3}
+.header-sub{font-size:10px;color:#94a3b8;margin-top:1px}
+.badge-dark{background:#1e293b;border:1px solid #334155;color:#cbd5e1;padding:3px 10px;border-radius:999px;font-size:11px;white-space:nowrap}
+
+.content-wrap{max-width:1040px;margin:0 auto;padding:24px 16px}
+
+.region{margin-bottom:36px}
+.region-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:6px}
+.region-title{font-size:18px;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:9px}
+.region-title i{font-size:15px;color:#2563eb;width:30px;height:30px;background:#eff6ff;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.region-sub{font-size:12px;color:#64748b;line-height:1.7;margin-bottom:16px}
+.region-divider{border:none;border-top:1px solid #e2e8f0;margin:32px 0}
+
+.refresh-btn{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:#64748b;border:1px solid #e2e8f0;background:#f8fafc;padding:7px 16px;border-radius:8px;cursor:pointer;transition:.15s;font-family:'Noto Sans KR',sans-serif}
+.refresh-btn:hover{color:#2563eb;border-color:#93c5fd}
+
+/* 차수 필터 */
+.session-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.session-btn{padding:6px 14px;font-size:12px;font-weight:500;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;transition:all .15s;font-family:'Noto Sans KR',sans-serif}
+.session-btn:hover{border-color:#93c5fd;color:#2563eb}
+.session-btn.active{background:#2563eb;color:#fff;border-color:#2563eb}
+.session-btn .cnt{opacity:.7;margin-left:4px}
+
+/* kpi */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+.kpi-card{background:#fff;border:1px solid #e2e8f0;padding:15px;border-radius:10px}
+.kpi-label{font-size:10px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;line-height:1.4}
+.kpi-val{font-size:21px;font-weight:700;color:#0f172a}
+.kpi-val span{font-size:12px;font-weight:400;color:#94a3b8}
+.kpi-note{font-size:11px;font-weight:500;margin-top:6px}
+.kpi-note.green{color:#16a34a}
+.kpi-note.blue{color:#2563eb}
+.kpi-note.amber{color:#b45309}
+
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.chart-box{background:#fff;border:1px solid #e2e8f0;padding:16px;border-radius:10px}
+.chart-box h4{font-size:13px;font-weight:700;color:#374151;text-align:center;margin-bottom:12px}
+.chart-wrap{height:220px;position:relative}
+
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:14px}
+.card-title{font-size:13px;font-weight:700;color:#0f172a;margin-bottom:12px}
+
+/* 키워드 영역 */
+.kw-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kw-box h5{font-size:12px;font-weight:700;color:#475569;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.kw-cloud{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.kw-tag{font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.kw-tag.good{background:#d1fae5;color:#065f46}
+.kw-tag.improve{background:#fef3c7;color:#92400e}
+.kw-tag .n{opacity:.65;font-weight:400}
+.kw-empty{font-size:12px;color:#94a3b8;padding:8px 0}
+
+.raw-list{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow-y:auto}
+.raw-item{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:9px 12px;font-size:12px;color:#475569;line-height:1.6}
+.raw-meta{font-size:10px;color:#94a3b8;margin-bottom:3px}
+
+.org-table{width:100%;border-collapse:collapse;font-size:12px}
+.org-table th{background:#f8fafc;padding:9px 11px;text-align:left;font-weight:600;color:#475569;border-bottom:1px solid #e2e8f0}
+.org-table td{padding:9px 11px;border-bottom:1px solid #f1f5f9;color:#374151}
+.dash-empty{text-align:center;padding:24px;color:#94a3b8;font-size:13px}
+.table-scroll{overflow-x:auto}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;font-size:13px;padding:12px 20px;border-radius:10px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+
+@media(max-width:760px){
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .chart-grid{grid-template-columns:1fr}
+  .kw-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<header>
+  <div class="header-inner">
+    <div class="header-left">
+      <div class="header-icon"><i class="fa-solid fa-chart-line" style="font-size:16px"></i></div>
+      <div>
+        <div class="header-title">운영 대시보드</div>
+        <div class="header-sub">장비 스마트 솔루션 교육 — 관리자 전용</div>
+      </div>
+    </div>
+    <span class="badge-dark"><i class="fa-solid fa-lock" style="margin-right:5px"></i>관리자 전용 페이지</span>
+  </div>
+</header>
+
+<div class="content-wrap">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:10px">
+    <div>
+      <div style="font-size:19px;font-weight:700;color:#0f172a">운영 현황 대시보드</div>
+      <div style="font-size:12px;color:#64748b;margin-top:3px">설문 응답과 업무 적용계획 제출 데이터를 종합하여 표시합니다.</div>
+    </div>
+    <button class="refresh-btn" onclick="loadAll()"><i class="fa-solid fa-rotate-right"></i> 최신 데이터 불러오기</button>
+  </div>
+
+  <div id="dash-loading" style="display:none;text-align:center;padding:40px;color:#94a3b8;font-size:13px">
+    <i class="fa-solid fa-spinner fa-spin" style="margin-right:6px"></i> 데이터를 불러오는 중...
+  </div>
+
+  <div id="dash-content">
+
+    <!-- ═══ 설문 응답 구역 ═══ -->
+    <div class="region">
+      <div class="region-head">
+        <div class="region-title"><i class="fa-solid fa-poll-h"></i> 설문 응답</div>
+      </div>
+      <div class="region-sub">기본적으로 전체 응답을 표시합니다. 차수를 선택하면 해당 차수의 응답만 집계됩니다.</div>
+
+      <div class="session-filter" id="session-filter">
+        <button class="session-btn active" data-session="__all__" onclick="filterSession('__all__')">전체</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">총 설문 응답 수</div>
+          <div class="kpi-val" id="kpi-total">— <span>건</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">과정만족도 (Q1)</div>
+          <div class="kpi-val" id="kpi-q1">— <span>/ 5.00</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">교육내용 (Q2)</div>
+          <div class="kpi-val" id="kpi-q2">— <span>/ 5.00</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">교육방법 (Q3)</div>
+          <div class="kpi-val" id="kpi-q3">— <span>/ 5.00</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">현업적용도 (Q5)</div>
+          <div class="kpi-val" id="kpi-q5">— <span>/ 5.00</span></div>
+        </div>
+      </div>
+      <div class="kpi-grid" style="grid-template-columns:1fr 1fr">
+        <div class="kpi-card">
+          <div class="kpi-label">긍정 응답률 (과정만족도 4~5점)</div>
+          <div class="kpi-val" id="kpi-positive" style="color:#16a34a">— <span>%</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">현업 적용도 4~5점 비율</div>
+          <div class="kpi-val" id="kpi-apply" style="color:#2563eb">— <span>%</span></div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-box"><h4>차수별 설문 제출 현황</h4><div class="chart-wrap"><canvas id="chart-session"></canvas></div></div>
+        <div class="chart-box"><h4>문항별 평균 점수</h4><div class="chart-wrap"><canvas id="chart-scores"></canvas></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">교육 참석 소감 키워드</div>
+        <div class="kw-grid">
+          <div class="kw-box">
+            <h5><i class="fa-solid fa-thumbs-up" style="color:#16a34a"></i> 좋았던 점</h5>
+            <div class="kw-cloud" id="kw-good"></div>
+          </div>
+          <div class="kw-box">
+            <h5><i class="fa-solid fa-pen-to-square" style="color:#b45309"></i> 개선할 점</h5>
+            <div class="kw-cloud" id="kw-improve"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">원문 보기 (최근 응답)</div>
+        <div class="raw-list" id="raw-comments"></div>
+      </div>
+    </div>
+
+    <hr class="region-divider">
+
+    <!-- ═══ 업무 적용계획 구역 ═══ -->
+    <div class="region">
+      <div class="region-head">
+        <div class="region-title"><i class="fa-solid fa-lightbulb"></i> 업무 적용계획 제출</div>
+      </div>
+      <div class="region-sub">학습자들이 제출한 현업 적용 계획 현황입니다.</div>
+
+      <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr)">
+        <div class="kpi-card">
+          <div class="kpi-label">업무 적용계획 제출</div>
+          <div class="kpi-val" id="kpi-ap-total" style="color:#2563eb">— <span>건</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">참여 담당 수</div>
+          <div class="kpi-val" id="kpi-depts" style="color:#7c3aed">— <span>개</span></div>
+        </div>
+      </div>
+
+      <div class="chart-box" style="margin-bottom:14px"><h4>담당별 적용계획 제출 현황</h4><div class="chart-wrap"><canvas id="chart-dept"></canvas></div></div>
+
+      <div class="card">
+        <div class="card-title">담당별 상세 현황</div>
+        <div class="table-scroll">
+          <table class="org-table">
+            <thead><tr><th>담당</th><th>적용계획 제출</th></tr></thead>
+            <tbody id="org-table-body"><tr><td colspan="2" class="dash-empty">데이터를 불러오면 표시됩니다.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ★ 관리자 설정 — 하나의 스프레드시트(설문 응답 + 업무적용계획 탭)에 연결된
+//    Apps Script 웹앱 URL을 아래에 직접 입력하세요.
+const DATA_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz9DBdQ63JR-nCIxG5UuFOZcVaOoDnXJelo1tUACfmSgTMh8n4UWnEr7j5-VQ5sR2x5/exec';
+// 예) 'https://script.google.com/macros/s/AKfycb.../exec'
+
+let charts={};
+let allSurvey=[], allAp=[];
+let currentSession='__all__';
+
+function showToast(msg,dur=3000){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),dur); }
+
+async function fetchJson(url, params){
+  const u = url + (url.includes('?')?'&':'?') + params + '&t=' + Date.now();
+  const res = await fetch(u, {mode:'cors'});
+  return await res.json();
+}
+
+async function loadAll(){
+  document.getElementById('dash-loading').style.display='block';
+  document.getElementById('dash-content').style.display='none';
+
+  if(DATA_SCRIPT_URL){
+    try{
+      const j = await fetchJson(DATA_SCRIPT_URL, 'action=getData');
+      allSurvey = j.survey || [];
+      allAp = j.actionplan || [];
+    } catch{
+      showToast('⚠ 데이터 연결 실패. 샘플 데이터로 표시합니다.',4000);
+      allSurvey = getDummySurvey(); allAp = getDummyAp();
+    }
+  } else {
+    showToast('Apps Script URL이 설정되지 않았습니다. 샘플 데이터로 표시합니다.',4000);
+    allSurvey = getDummySurvey(); allAp = getDummyAp();
+  }
+
+  buildSessionFilter();
+  renderSurvey(currentSession);
+  renderActionPlan();
+
+  document.getElementById('dash-loading').style.display='none';
+  document.getElementById('dash-content').style.display='block';
+}
+
+function getDummySurvey(){
+  return [
+    {timestamp:'2026-06-23 10:12',session:'1차수 (6/23)',q2:5,q3:4,q4:5,q5:5,nps:9,good:'현장 체험이 특히 유익했습니다. 실습 위주라 좋았어요.',improve:'시간이 조금 부족했습니다.'},
+    {timestamp:'2026-06-23 10:45',session:'1차수 (6/23)',q2:4,q3:5,q4:4,q5:3,nps:7,good:'강사님 설명이 명확했습니다.',improve:'실습 장비가 더 많았으면 좋겠어요.'},
+    {timestamp:'2026-06-24 09:33',session:'2차수 (6/24)',q2:5,q3:5,q4:5,q5:5,nps:10,good:'디지털 트윈 연계 부분이 인상적이었습니다.',improve:''},
+    {timestamp:'2026-06-24 14:20',session:'2차수 (6/24)',q2:4,q3:4,q4:4,q5:4,nps:8,good:'전반적으로 만족스러웠습니다.',improve:'이동 시간이 길었습니다.'},
+    {timestamp:'2026-06-25 11:05',session:'3차수 (6/25)',q2:5,q3:4,q4:5,q5:4,nps:9,good:'팀 단위 실습이 재미있었습니다.',improve:'휴게 시간이 짧았습니다.'},
+    {timestamp:'2026-06-25 15:30',session:'3차수 (6/25)',q2:4,q3:5,q4:4,q5:5,nps:9,good:'PRISM Quick Designer 실습이 유익했어요.',improve:''},
+    {timestamp:'2026-06-26 10:00',session:'4차수 (6/26)',q2:5,q3:5,q4:5,q5:5,nps:10,good:'전체적인 구성이 체계적이었습니다.',improve:'시간이 조금 부족했습니다.'},
+    {timestamp:'2026-06-26 16:10',session:'4차수 (6/26)',q2:4,q3:4,q4:3,q5:3,nps:6,good:'',improve:'현장 인프라 동선이 다소 혼잡했습니다. 이동 시간이 길었습니다.'},
+  ];
+}
+function getDummyAp(){
+  return [
+    {dept:'PRI 검사기술담당',team:'PRI 선행검사개발Task',target:'고속 비전 인라인 검사 장비',date:'2026-09-30'},
+    {dept:'PRI 장비SW/제어담당',team:'PRI 고속제어기술Task',target:'모바일 로봇 자재 이송 시스템',date:'2026-10-31'},
+    {dept:'PRI 전지기술담당',team:'PRI 조립공정기술팀',target:'전지팩 조립 공정 장비',date:'2026-11-30'},
+    {dept:'PRI 레이저기술실',team:'PRI 레이저용접/접합기술팀',target:'레이저 용접 장비',date:'2026-10-15'},
+    {dept:'PRI 정밀기술담당',team:'PRI 정밀조립기술팀',target:'디스펜싱 장비',date:'2026-09-15'},
+    {dept:'PRI 검사기술담당',team:'PRI 스마트비전기술팀',target:'반도체 비전 검사 장비',date:'2026-12-31'},
+  ];
+}
+
+// ─── 차수 필터 ───
+function buildSessionFilter(){
+  const counts={};
+  allSurvey.forEach(r=>{ const s=r.session||'미선택'; counts[s]=(counts[s]||0)+1; });
+  const sessions=Object.keys(counts).sort();
+  const wrap=document.getElementById('session-filter');
+  wrap.innerHTML = `<button class="session-btn active" data-session="__all__" onclick="filterSession('__all__')">전체 <span class="cnt">${allSurvey.length}</span></button>`;
+  sessions.forEach(s=>{
+    const btn=document.createElement('button');
+    btn.className='session-btn';
+    btn.dataset.session=s;
+    btn.setAttribute('onclick',`filterSession('${s.replace(/'/g,"\\'")}')`);
+    btn.innerHTML = `${escHtml(s)} <span class="cnt">${counts[s]}</span>`;
+    wrap.appendChild(btn);
+  });
+}
+
+function filterSession(session){
+  currentSession = session;
+  document.querySelectorAll('.session-btn').forEach(b=>b.classList.toggle('active', b.dataset.session===session));
+  renderSurvey(session);
+}
+
+// ─── 설문 응답 렌더 ───
+function avg(arr, key){
+  const vals = arr.map(r=>+r[key]).filter(v=>!isNaN(v));
+  if(!vals.length) return null;
+  return vals.reduce((a,b)=>a+b,0)/vals.length;
+}
+function pctHighScore(arr, key){
+  const vals = arr.map(r=>+r[key]).filter(v=>!isNaN(v));
+  if(!vals.length) return null;
+  const high = vals.filter(v=>v>=4).length;
+  return Math.round(high/vals.length*100);
+}
+function fmt(v, digits=2){ return v===null ? '—' : v.toFixed(digits); }
+
+function renderSurvey(session){
+  const data = session==='__all__' ? allSurvey : allSurvey.filter(r=>(r.session||'미선택')===session);
+
+  document.getElementById('kpi-total').innerHTML = data.length+' <span>건</span>';
+  document.getElementById('kpi-q1').innerHTML = fmt(avg(data,'q2'))+' <span>/ 5.00</span>';
+  document.getElementById('kpi-q2').innerHTML = fmt(avg(data,'q3'))+' <span>/ 5.00</span>';
+  document.getElementById('kpi-q3').innerHTML = fmt(avg(data,'q4'))+' <span>/ 5.00</span>';
+  document.getElementById('kpi-q5').innerHTML = fmt(avg(data,'q5'))+' <span>/ 5.00</span>';
+
+  const posPct = pctHighScore(data,'q2');
+  document.getElementById('kpi-positive').innerHTML = (posPct===null?'—':posPct)+' <span>%</span>';
+  const applyPct = pctHighScore(data,'q5');
+  document.getElementById('kpi-apply').innerHTML = (applyPct===null?'—':applyPct)+' <span>%</span>';
+
+  // 차수별 제출 차트 (전체 기준 — 어떤 차수를 보고 있어도 전체 분포를 보여줌)
+  const sessCounts={};
+  allSurvey.forEach(r=>{ const s=r.session||'미선택'; sessCounts[s]=(sessCounts[s]||0)+1; });
+  const sLabels=Object.keys(sessCounts).sort();
+  destroyChart('chart-session');
+  charts['chart-session']=new Chart(document.getElementById('chart-session').getContext('2d'),{
+    type:'bar',
+    data:{labels:sLabels, datasets:[{data:sLabels.map(s=>sessCounts[s]), backgroundColor: sLabels.map(s=> (session!=='__all__' && s===session) ? '#1d4ed8' : '#93c5fd'), borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+
+  // 문항별 평균 (현재 선택된 차수 기준)
+  destroyChart('chart-scores');
+  charts['chart-scores']=new Chart(document.getElementById('chart-scores').getContext('2d'),{
+    type:'bar',
+    data:{labels:['과정만족도','교육내용','교육방법','현업적용도'], datasets:[{data:[avg(data,'q2')||0, avg(data,'q3')||0, avg(data,'q4')||0, avg(data,'q5')||0], backgroundColor:['#2563eb','#3b82f6','#60a5fa','#7c3aed'], borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{min:0,max:5}}}
+  });
+
+  renderKeywords(data);
+  renderRawComments(data);
+}
+
+// ─── 키워드 추출 (간단 빈도 기반) ───
+const STOPWORDS = new Set(['그리고','그래서','하지만','그런데','때문에','입니다','있습니다','했습니다','좋았습니다','좋았어요','있었습니다','부분이','시간이','조금','많이','정말','너무','매우','다소','전체적으로','특히','했어요','됐어요','같습니다','입니다만','거','등','및','에서','으로','이나','보다','대한','대해','통해','위한','관련','내용','교육','것','수','더']);
+
+function extractKeywords(texts){
+  const freq={};
+  texts.forEach(t=>{
+    if(!t) return;
+    // 한글/영문 토큰 추출 (2글자 이상)
+    const tokens = String(t).match(/[가-힣]{2,}|[A-Za-z]{2,}/g) || [];
+    tokens.forEach(tok=>{
+      if(STOPWORDS.has(tok)) return;
+      freq[tok] = (freq[tok]||0)+1;
+    });
+  });
+  return Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,12);
+}
+
+function renderKeywords(data){
+  const goodTexts = data.map(r=>r.good).filter(Boolean);
+  const improveTexts = data.map(r=>r.improve).filter(Boolean);
+
+  const goodKw = extractKeywords(goodTexts);
+  const improveKw = extractKeywords(improveTexts);
+
+  const gWrap = document.getElementById('kw-good');
+  gWrap.innerHTML = goodKw.length
+    ? goodKw.map(([w,n])=>`<span class="kw-tag good">${escHtml(w)} <span class="n">${n}</span></span>`).join('')
+    : '<div class="kw-empty">등록된 응답이 없습니다.</div>';
+
+  const iWrap = document.getElementById('kw-improve');
+  iWrap.innerHTML = improveKw.length
+    ? improveKw.map(([w,n])=>`<span class="kw-tag improve">${escHtml(w)} <span class="n">${n}</span></span>`).join('')
+    : '<div class="kw-empty">등록된 응답이 없습니다.</div>';
+}
+
+function renderRawComments(data){
+  const wrap = document.getElementById('raw-comments');
+  const items = data.filter(r=>r.good || r.improve).slice(-15).reverse();
+  wrap.innerHTML='';
+  if(!items.length){ wrap.innerHTML = '<div class="dash-empty">등록된 응답이 없습니다.</div>'; return; }
+  items.forEach(r=>{
+    const div=document.createElement('div');
+    div.className='raw-item';
+    div.innerHTML = `<div class="raw-meta">${escHtml(r.session||'미선택')} · ${escHtml(r.timestamp||'')}</div>
+      ${r.good?`<div><strong style="color:#16a34a">좋았던 점</strong> ${escHtml(r.good)}</div>`:''}
+      ${r.improve?`<div style="margin-top:4px"><strong style="color:#b45309">개선할 점</strong> ${escHtml(r.improve)}</div>`:''}`;
+    wrap.appendChild(div);
+  });
+}
+
+// ─── 업무 적용계획 렌더 (기존 구조 유지) ───
+function renderActionPlan(){
+  document.getElementById('kpi-ap-total').innerHTML = allAp.length+' <span>건</span>';
+  const deptSet = new Set(allAp.map(r=>r.dept).filter(Boolean));
+  document.getElementById('kpi-depts').innerHTML = deptSet.size+' <span>개</span>';
+
+  const apMap={};
+  allAp.forEach(r=>{ const s=(r.dept||'기타').replace('PRI ','').replace('담당','').replace('기술실','실'); apMap[s]=(apMap[s]||0)+1; });
+  destroyChart('chart-dept');
+  charts['chart-dept'] = new Chart(document.getElementById('chart-dept').getContext('2d'), {
+    type:'bar',
+    data:{labels:Object.keys(apMap), datasets:[{data:Object.values(apMap), backgroundColor:'#6366f1', borderRadius:4}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{stepSize:1}}}}
+  });
+
+  const orgStats={};
+  allAp.forEach(r=>{ const d=r.dept||'미상'; orgStats[d]=(orgStats[d]||0)+1; });
+  const tbody=document.getElementById('org-table-body'); tbody.innerHTML='';
+  const entries = Object.entries(orgStats).sort((a,b)=>b[1]-a[1]);
+  entries.forEach(([dept,cnt])=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${escHtml(dept)}</td><td>${cnt}건</td>`;
+    tbody.appendChild(tr);
+  });
+  if(!entries.length) tbody.innerHTML = '<tr><td colspan="2" class="dash-empty">데이터가 없습니다.</td></tr>';
+}
+
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function destroyChart(id){ if(charts[id]){charts[id].destroy(); delete charts[id];} }
+
+loadAll();
+</script>
+</body>
+</html>
